@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LPSS School Mileage Calculator</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #f3f6fa;
+    --card: #ffffff;
+    --text: #1c2b3a;
+    --muted: #5c7085;
+    --border: #d9e2ec;
+    --accent: #145b7a;
+    --accent-dark: #0e4660;
+    --accent-soft: #e6f2f7;
+    --danger: #b42318;
+    --shadow: 0 2px 10px rgba(20, 43, 64, .06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 16px 48px;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  header { margin-bottom: 22px; }
+  h1 {
+    margin: 0 0 4px;
+    font-size: clamp(1.45rem, 3vw, 1.9rem);
+    letter-spacing: -.02em;
+  }
+  .subtitle { margin: 0; color: var(--muted); font-size: .9rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 20px 22px;
+    margin-bottom: 18px;
+  }
+  .card h2 {
+    margin: 0 0 16px;
+    font-size: 1.05rem;
+    font-weight: 650;
+  }
+  .trip-form {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    align-items: end;
+  }
+  label {
+    display: block;
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  select, input[type="text"] {
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    color: var(--text);
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  select:focus, input[type="text"]:focus, button:focus-visible {
+    outline: 3px solid rgba(20, 91, 122, .28);
+    outline-offset: 1px;
+    border-color: var(--accent);
+  }
+  input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
+  button {
+    font: inherit;
+    cursor: pointer;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    padding: 10px 14px;
+    font-weight: 600;
+    transition: background .12s, border-color .12s;
+  }
+  button:hover:not(:disabled) { background: #f0f5f8; border-color: #b8c9d8; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .primary:hover:not(:disabled) { background: var(--accent-dark); border-color: var(--accent-dark); }
+  .small { padding: 6px 12px; font-size: .88rem; }
+  #swapBtn { padding: 10px 12px; white-space: nowrap; }
+  .result-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+  }
+  .result {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .result-label { color: var(--muted); font-size: .9rem; }
+  .result-value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -.02em;
+  }
+  .result-value.placeholder { font-size: 1rem; font-weight: 500; color: var(--muted); }
+  .hint { color: var(--muted); font-size: .85rem; margin: 8px 0 0; }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .card-head h2 { margin: 0; }
+  .head-actions { display: flex; align-items: center; gap: 10px; }
+  .link-btn {
+    border: none;
+    background: none;
+    color: var(--accent);
+    padding: 4px 6px;
+    font-size: .88rem;
+  }
+  .link-btn:hover:not(:disabled) { background: var(--accent-soft); border: none; }
+  .link-btn:disabled { color: var(--muted); }
+  .empty {
+    color: var(--muted);
+    font-size: .92rem;
+    padding: 14px 0 4px;
+    margin: 0;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+  th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  td.miles, th.miles { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.num { color: var(--muted); width: 32px; }
+  td.checkbox, th.checkbox { width: 36px; }
+  td.route { font-weight: 600; }
+  td.route .arrow { color: var(--muted); font-weight: 400; margin: 0 4px; }
+  .rt-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--muted);
+    font-size: .85rem;
+    white-space: nowrap;
+    cursor: pointer;
+    margin-bottom: 0;
+  }
+  .rt-badge {
+    display: inline-block;
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+    font-size: .68rem;
+    font-weight: 700;
+    border-radius: 4px;
+    padding: 1px 5px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  .remove {
+    border: none;
+    background: none;
+    color: var(--danger);
+    font-size: 1.15rem;
+    line-height: 1;
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+  .remove:hover:not(:disabled) { background: #fdecea; border: none; }
+  .fav-schools { margin-top: 16px; }
+  .fav-schools-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .fav-schools-label { font-size: .85rem; font-weight: 600; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 5px 6px 5px 12px;
+    border-radius: 999px;
+    font-size: .88rem;
+    font-weight: 600;
+    background: var(--accent-soft);
+    border: 1px solid transparent;
+    color: var(--accent-dark);
+    cursor: pointer;
+    user-select: none;
+  }
+  .chip:hover { background: #d4e8f1; }
+  .chip.from { background: var(--accent); color: #fff; }
+  .chip.to { background: #fff; border-color: var(--accent); color: var(--accent-dark); }
+  .chip .chip-x {
+    border: none;
+    background: none;
+    padding: 2px 6px;
+    color: inherit;
+    opacity: .5;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    border-radius: 50%;
+  }
+  .chip .chip-x:hover { opacity: 1; background: rgba(0,0,0,.08); }
+  .school-fav-add { display: flex; gap: 8px; margin-top: 10px; }
+  .school-fav-add select { flex: 1; }
+  .fav-form {
+    margin-top: 14px;
+    padding: 14px;
+    background: var(--accent-soft);
+    border-radius: 10px;
+  }
+  .fav-form input { margin-bottom: 10px; }
+  .fav-form .row { display: flex; gap: 8px; }
+  .fav-form .row button { flex: 1; }
+  .total-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 12px;
+    padding: 18px 22px;
+    box-shadow: var(--shadow);
+    margin-bottom: 18px;
+  }
+  .total-count { font-size: .9rem; opacity: .9; }
+  .total-figure { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .copy-btn { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.35); color: #fff; }
+  .copy-btn:hover:not(:disabled) { background: rgba(255,255,255,.24); border-color: rgba(255,255,255,.5); }
+  .fav {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .fav-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .fav-name { font-weight: 700; flex: 1 1 auto; }
+  .fav-meta { color: var(--muted); font-size: .82rem; white-space: nowrap; }
+  .fav-toggle {
+    border: none;
+    background: none;
+    padding: 2px 4px;
+    color: var(--muted);
+    font-size: .8rem;
+    cursor: pointer;
+    transition: transform .12s;
+  }
+  .fav-toggle:hover:not(:disabled) { background: none; }
+  .fav-toggle.open { transform: rotate(90deg); }
+  .fav-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+  .fav-details {
+    margin-top: 10px;
+    border-top: 1px dashed var(--border);
+    padding-top: 8px;
+  }
+  .fav-details .d-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: .87rem;
+    padding: 3px 0;
+  }
+  .fav-details .d-miles { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+  footer { margin-top: 18px; color: var(--muted); font-size: .8rem; text-align: center; }
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--text);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: .9rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    z-index: 50;
+    max-width: 90vw;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (max-width: 620px) {
+    .trip-form { grid-template-columns: 1fr; }
+    #swapBtn { justify-self: start; }
+    .card, .total-bar { padding: 16px; }
+    th, td { padding: 9px 4px; font-size: .9rem; }
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .fav-schools { display: none !important; }
+    .card, .total-bar { border: none; box-shadow: none; padding: 8px 0; break-inside: avoid; }
+    .no-print, button, input, #toast, .fav-toggle { display: none !important; }
+    .total-bar { background: none; color: var(--text); border-top: 2px solid var(--text); border-bottom: 2px solid var(--text); border-radius: 0; }
+    h1 { font-size: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>LPSS School Mileage Calculator</h1>
+    <p class="subtitle">Distances in miles &middot; Based on the LPSS School Mileage Chart, revised 1.20.25 &middot; Where the chart lists different values in each direction, the higher value is used</p>
+  </header>
+
+  <section class="card" aria-labelledby="trip-heading">
+    <h2 id="trip-heading">Add a trip</h2>
+    <div class="trip-form">
+      <div>
+        <label for="fromSel">From</label>
+        <select id="fromSel"></select>
+      </div>
+      <button id="swapBtn" type="button" title="Swap schools" aria-label="Swap From and To schools">&#8646; Swap</button>
+      <div>
+        <label for="toSel">To</label>
+        <select id="toSel"></select>
+      </div>
+    </div>
+    <div class="result-row">
+      <div class="result">
+        <span class="result-label">This trip:</span>
+        <span id="preview" class="result-value placeholder" aria-live="polite">Select two schools</span>
+      </div>
+      <button id="addBtn" class="primary" type="button" disabled>Add trip</button>
+    </div>
+    <p id="hint" class="hint" aria-live="polite"></p>
+    <div class="fav-schools">
+      <div class="fav-schools-head">
+        <span class="fav-schools-label">Favorite schools</span>
+        <button id="addSchoolFavToggle" class="link-btn" type="button">&#43; Add</button>
+      </div>
+      <div id="schoolChips" class="chips"></div>
+      <p id="noSchoolFavs" class="empty">No favorite schools yet. Click &ldquo;&#43; Add&rdquo; to star the ones you use most, then click a chip to fill the From or To box.</p>
+      <div id="schoolFavAddRow" class="school-fav-add" hidden>
+        <select id="schoolFavSel"></select>
+        <button id="addSchoolFavBtn" class="primary small" type="button">Add</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="trips-heading">
+    <div class="card-head">
+      <h2 id="trips-heading">Trips</h2>
+      <span class="head-actions">
+        <button id="saveFavBtn" class="link-btn" type="button" disabled>&#9733; Save selected as favorite</button>
+        <button id="clearBtn" class="link-btn" type="button" disabled>Clear all</button>
+      </span>
+    </div>
+    <p id="emptyTrips" class="empty">No trips added yet. Choose two schools above and click &ldquo;Add trip.&rdquo;</p>
+    <table id="tripsTable" hidden>
+      <thead>
+        <tr>
+          <th class="checkbox no-print"><input type="checkbox" id="selAll" title="Select all"></th>
+          <th>#</th>
+          <th>From</th>
+          <th>To</th>
+          <th class="no-print">Round trip</th>
+          <th class="miles">Miles</th>
+          <th class="no-print"><span aria-hidden="true"></span></th>
+        </tr>
+      </thead>
+      <tbody id="tripsBody"></tbody>
+    </table>
+    <form id="favForm" class="fav-form" hidden>
+      <input type="text" id="favNameInput" placeholder="Name this favorite (e.g. Monday route)" maxlength="60" autocomplete="off">
+      <div class="row">
+        <button type="submit" class="primary">Save</button>
+        <button type="button" id="favCancelBtn">Cancel</button>
+      </div>
+    </form>
+  </section>
+
+  <div class="total-bar">
+    <div>
+      <div class="total-count" id="tripMeta">0 trips</div>
+      <div class="total-figure" id="totalMiles">0 miles</div>
+    </div>
+    <button id="copyBtn" class="copy-btn" type="button" disabled>Copy summary</button>
+  </div>
+
+  <section class="card" aria-labelledby="favs-heading">
+    <div class="card-head">
+      <h2 id="favs-heading">Favorites</h2>
+    </div>
+    <p class="hint" style="margin:-6px 0 12px;">Store frequently used sets of trips, then add them back to the list in one click.</p>
+    <div id="favList"></div>
+    <p id="emptyFavs" class="empty" hidden>No favorites yet. Select trips above and click &ldquo;&#9733; Save selected as favorite.&rdquo;</p>
+  </section>
+
+  <footer>Saved favorites are stored in this browser on this computer.</footer>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const DATA = {"schools":["District Office","AMB ANNEX/SOAR","Nathaniel P Moss Annex","LPSS WAREHOUSE","Acadian Mdl.","Acadiana High","Alleman, L.J.","Baranco Elem","Billeaud Elem.","Alice Boucher","Paul Breaux Middle","Broadmoor Elem.","Broussard Mdl.","Charles Burke Elem.","Career Ctr/E.J. Sam","Carencro Bob Lilly","Carencro High","Carencro Mdl.","Comeaux High","Drexel, Katherine","Duson","E.C. Academy","Evangeline Elem.","Gallet, Ernest","Faulk, J.W.","J. Wallace James","Judice Mdl.","Judice, L. Leo","Lafayette High","Lafayette Mdl.","Lerosen Preparatory","Lindon, Green T.","Live Oak","Martin, Edgar Middle","MiddleBrook","Milton Elem.","Montgomery, S.J.","Myrtle Place Elem.","Northside High","Ossun Elem.","Prairie Elementary","Ridge Elementary","Scott Mdl.","Southside High","STEM","Truman (New)","Westside Elem.","Woodvale Elem.","Youngsville Mdl."],"matrix":[[0.0,5.6,6.6,2.3,7.6,7.1,3.3,3.8,8.2,5.5,3.0,5.1,6.6,13.3,2.9,10.9,8.9,11.1,4.4,6.0,15.6,4.9,7.6,7.7,5.0,6.1,10.3,7.1,4.4,3.8,2.5,8.5,8.4,5.8,2.7,9.8,5.0,4.1,5.2,11.8,7.4,10.9,7.3,10.2,4.9,5.3,8.2,3.4,8.2],[5.6,0.0,1.9,7.2,10.5,2.2,3.1,5.6,11.7,7.5,6.3,2.4,10.7,7.8,6.2,12.1,10.7,12.6,5.1,9.7,10.1,3.0,10.1,8.4,7.5,5.4,5.8,4.0,1.6,3.1,5.8,10.8,10.2,2.3,4.4,9.3,2.1,4.6,7.8,8.0,2.3,6.6,3.6,12.0,9.4,6.2,4.6,3.0,10.9],[6.6,1.9,0.0,8.7,12.0,3.9,4.6,7.8,12.3,9.3,8.7,2.6,10.1,7.6,8.2,14.5,12.5,14.8,5.8,10.5,11.7,5.7,12.0,9.1,9.7,8.1,4.1,6.4,5.4,6.2,7.7,11.3,11.3,2.5,6.6,7.3,4.4,6.3,9.3,11.5,2.6,5.9,6.3,12.9,11.1,8.6,7.0,4.5,10.9],[2.3,7.2,8.7,0.0,6.0,7.8,4.6,2.2,9.3,4.0,1.0,7.5,7.9,16.0,1.3,9.9,8.5,10.6,5.9,7.1,15.4,4.9,6.1,9.3,3.2,5.5,11.5,7.4,4.9,3.0,1.6,10.8,8.4,7.1,5.0,12.2,5.3,3.3,3.6,12.2,7.9,12.5,7.4,11.8,3.4,4.6,9.5,4.8,10.4],[7.6,10.5,12.0,6.0,0.0,11.1,9.3,4.3,14.5,3.9,5.1,11.2,12.9,18.3,5.1,4.3,3.7,5.1,11.2,11.8,14.8,7.8,0.7,15.6,3.1,5.4,16.2,9.4,7.8,5.6,6.2,16.0,4.1,10.5,9.6,17.2,8.3,5.8,2.7,7.8,11.5,16.9,9.1,17.7,4.1,4.8,9.8,8.7,16.1],[7.1,2.2,3.9,7.8,11.1,0.0,4.7,6.6,14.1,7.8,7.8,4.2,11.5,6.8,7.7,11.5,9.7,11.2,6.6,11.5,7.2,3.7,10.9,10.8,8.7,6.0,5.7,2.7,3.2,5.5,7.3,12.6,9.0,4.4,5.9,10.1,3.0,5.5,8.5,7.5,1.5,6.4,2.5,14.7,10.4,6.3,2.9,4.3,12.5],[3.3,3.1,4.6,4.6,9.3,4.7,0.0,5.4,11.7,6.4,4.6,3.8,9.6,10.4,4.5,11.9,9.6,11.6,3.8,8.8,12.0,3.2,8.9,8.3,5.9,6.5,8.4,5.6,2.2,4.2,3.7,10.3,9.3,3.8,3.8,9.4,2.7,4.2,6.5,10.2,5.2,9.0,5.7,12.2,6.6,5.6,6.6,0.7,9.7],[3.8,5.6,7.8,2.2,4.3,6.6,5.4,0.0,10.9,1.8,1.5,7.4,9.0,12.2,1.5,7.6,6.1,8.3,7.8,8.2,12.8,4.0,4.2,11.1,1.4,3.3,10.7,5.5,4.6,1.8,1.7,12.3,6.0,7.3,5.7,13.9,4.1,1.9,1.6,8.8,7.5,12.7,5.6,14.6,2.3,2.6,8.3,4.8,12.0],[8.2,11.7,12.3,9.3,14.5,14.1,11.7,10.9,0.0,12.3,11.2,9.1,1.3,17.3,11.0,19.9,18.0,20.2,7.1,2.6,21.8,12.2,16.7,6.0,12.9,13.3,14.2,15.2,12.7,11.6,9.7,5.1,17.5,9.5,9.2,9.9,13.0,11.1,13.3,19.0,12.1,15.8,15.03,3.2,12.0,12.5,17.2,11.3,3.7],[5.5,7.5,9.3,4.0,3.9,7.8,6.4,1.8,12.3,0.0,3.1,8.4,10.2,15.3,3.1,6.8,4.9,7.2,9.3,9.3,11.8,4.4,4.1,12.5,1.6,2.2,12.7,5.8,4.7,2.6,3.0,14.4,4.7,8.4,8.0,15.1,5.2,2.7,1.8,7.4,8.4,13.9,5.9,16.1,3.1,1.5,6.4,5.9,13.4],[3.0,6.3,8.7,1.0,5.1,7.8,4.6,1.5,11.2,3.1,0.0,7.2,8.7,12.5,0.2,9.0,6.9,9.8,6.5,7.6,15.3,4.6,5.4,10.0,2.5,4.7,10.1,7.1,4.8,2.7,0.8,12.4,7.5,7.2,5.5,12.2,5.1,2.9,2.9,10.1,7.7,12.1,7.2,12.9,2.4,4.0,9.8,4.6,11.7],[5.1,2.4,2.6,7.5,11.2,4.2,3.8,7.4,9.1,8.4,7.2,0.0,8.0,7.3,7.1,13.1,11.3,13.2,3.0,8.1,11.3,4.9,11.4,6.2,9.2,7.5,5.8,6.2,3.4,5.7,6.6,8.1,10.5,0.4,2.8,7.3,3.8,5.6,9.4,10.4,3.1,6.5,5.8,10.2,10.1,7.4,6.8,4.4,8.0],[6.6,10.7,10.1,7.9,12.9,11.5,9.6,9.0,1.3,10.2,8.7,8.0,0.0,17.6,8.4,16.2,14.2,16.6,6.3,1.6,20.2,10.3,12.9,5.1,10.3,11.9,13.1,13.2,10.7,9.3,8.2,4.7,14.3,8.2,7.1,9.2,10.8,9.8,10.7,17.1,11.5,14.0,12.9,3.8,10.5,11.1,15.5,9.5,4.3],[13.3,7.8,7.6,16.0,18.3,6.8,10.4,12.2,17.3,15.3,12.5,7.3,17.6,0.0,12.6,17.7,17.5,17.6,11.9,15.5,4.5,10.4,19.2,16.2,14.2,13.2,3.1,10.1,8.8,11.9,13.9,16.2,16.4,8.0,10.7,12.8,9.0,11.9,16.3,12.3,6.6,3.7,9.0,18.3,17.1,13.2,9.8,9.3,18.0],[2.9,6.2,8.2,1.3,5.1,7.7,4.5,1.5,11.0,3.1,0.2,7.1,8.4,12.6,0.0,9.4,7.4,9.6,6.5,7.8,14.1,4.4,5.4,9.9,2.5,4.6,10.8,6.7,4.7,2.5,0.6,11.7,7.3,7.1,5.0,11.5,4.9,2.8,2.8,11.4,7.6,12.1,7.1,12.8,2.3,3.9,8.5,4.6,9.9],[10.9,12.1,14.5,9.9,4.3,11.5,11.9,7.6,19.9,6.8,9.0,13.1,16.2,17.7,9.4,0.0,3.2,0.8,14.9,15.0,15.3,10.5,4.3,18.7,7.6,7.4,17.6,8.8,11.0,8.0,8.9,21.0,2.7,14.1,14.1,20.8,10.9,8.1,6.8,5.5,14.3,18.3,9.2,23.7,7.8,6.9,10.2,12.0,20.6],[8.9,10.7,12.5,8.5,3.7,9.7,9.6,6.1,18.0,4.9,6.9,11.3,14.2,17.5,7.4,3.2,0.0,3.5,12.7,13.5,13.5,7.2,3.7,15.6,5.9,5.7,15.6,7.3,8.1,6.2,7.2,17.3,0.7,11.5,10.2,18.2,7.7,6.3,5.4,4.5,11.4,16.2,8.0,18.3,6.4,5.0,8.1,9.5,15.7],[11.1,12.6,14.8,10.6,5.1,11.2,11.6,8.3,20.2,7.2,9.8,13.2,16.6,17.6,9.6,0.8,3.5,0.0,13.9,15.7,14.5,9.3,5.0,17.8,7.9,7.7,16.7,10.1,9.9,8.2,9.1,19.1,2.2,12.4,12.7,19.6,8.8,8.4,7.3,5.9,12.7,17.2,9.9,20.8,8.5,6.9,9.8,11.6,19.0],[4.4,5.1,5.8,5.9,11.2,6.6,3.8,7.8,7.1,9.3,6.5,3.0,6.3,11.9,6.5,14.9,12.7,13.9,0.0,6.2,13.9,6.5,11.5,4.7,8.6,9.2,8.6,8.2,5.4,6.9,6.1,6.4,11.9,3.5,1.5,7.0,5.7,7.0,9.0,12.7,5.7,9.5,7.9,8.5,8.9,8.9,9.0,4.5,6.1],[6.0,9.7,10.5,7.1,11.8,11.5,8.8,8.2,2.6,9.3,7.6,8.1,1.6,15.5,7.8,15.0,13.5,15.7,6.2,0.0,20.7,9.8,13.9,5.9,10.2,11.4,13.4,13.1,9.9,9.1,7.7,6.2,12.8,8.6,6.9,10.5,10.3,9.5,10.4,17.6,11.1,14.3,13.2,5.5,10.4,10.7,15.1,9.2,5.8],[15.6,10.1,11.7,15.4,14.8,7.2,12.0,12.8,21.8,11.8,15.3,11.3,20.2,4.5,14.1,15.3,13.5,14.5,13.9,20.7,0.0,10.0,15.3,18.7,13.3,10.2,7.7,6.8,9.5,11.2,14.6,21.3,13.3,12.0,13.8,17.1,9.7,11.2,13.1,9.0,9.8,8.0,6.7,23.4,14.8,10.7,6.2,11.2,20.4],[4.9,3.0,5.7,4.9,7.8,3.7,3.2,4.0,12.2,4.4,4.6,4.9,10.3,10.4,4.4,10.5,7.2,9.3,6.5,9.8,10.0,0.0,8.1,10.4,5.0,4.4,8.8,3.6,1.5,2.3,4.1,11.9,6.7,4.7,5.6,11.3,0.9,1.9,5.2,8.2,4.6,9.5,3.5,15.1,5.9,3.6,4.3,2.7,11.7],[7.6,10.1,12.0,6.1,0.7,10.9,8.9,4.2,16.7,4.1,5.4,11.4,12.9,19.2,5.4,4.3,3.7,5.0,11.5,13.9,15.3,8.1,0.0,15.2,4.1,5.8,17.6,10.4,8.3,6.2,6.1,16.6,4.4,11.1,10.2,17.8,8.5,6.4,3.8,9.2,12.3,18.3,10.6,17.3,4.6,5.4,10.7,9.1,16.3],[7.7,8.4,9.1,9.3,15.6,10.8,8.3,11.1,6.0,12.5,10.0,6.2,5.1,16.2,9.9,18.7,15.6,17.8,4.7,5.9,18.7,10.4,15.2,0.0,12.1,13.4,12.2,12.9,9.5,10.9,9.8,2.4,15.5,7.6,6.2,4.1,10.0,11.1,12.9,17.3,11.2,12.6,12.7,4.5,12.3,12.6,13.4,9.2,2.0],[5.0,7.5,9.7,3.2,3.1,8.7,5.9,1.4,12.9,1.6,2.5,9.2,10.3,14.2,2.5,7.6,5.9,7.9,8.6,10.2,13.3,5.0,4.1,12.1,0.0,3.9,13.3,7.6,5.3,3.2,2.7,13.3,5.5,8.4,7.4,13.8,5.4,3.3,0.8,9.1,8.7,14.1,6.7,13.9,0.9,2.3,7.8,5.9,11.9],[6.1,5.4,8.1,5.5,5.4,6.0,6.5,3.3,13.3,2.2,4.7,7.5,11.9,13.2,4.6,7.4,5.7,7.7,9.2,11.4,10.2,4.4,5.8,13.4,3.9,0.0,11.2,4.0,4.7,2.4,4.3,13.3,4.6,7.5,8.2,14.2,4.4,2.7,4.4,6.5,7.2,11.9,4.1,15.4,5.1,0.8,4.5,5.7,13.5],[10.3,5.8,4.1,11.5,16.2,5.7,8.4,10.7,14.2,12.7,10.1,5.8,13.1,3.1,10.8,17.6,15.6,16.7,8.6,13.4,7.7,8.8,17.6,12.2,13.3,11.2,0.0,8.3,7.5,10.5,12.8,13.8,15.1,5.9,8.7,9.2,7.9,9.5,13.2,12.0,4.5,0.7,8.1,15.5,14.4,11.8,7.9,8.0,13.3],[7.1,4.0,6.4,7.4,9.4,2.7,5.6,5.5,15.2,5.8,7.1,6.2,13.2,10.1,6.7,8.8,7.3,10.1,8.2,13.1,6.8,3.6,10.4,12.9,7.6,4.0,8.3,0.0,4.1,4.6,6.5,13.8,7.1,6.3,7.5,12.2,3.4,4.7,7.3,4.9,4.3,8.6,0.4,16.5,9.4,4.5,0.8,5.2,13.6],[4.4,1.6,5.4,4.9,7.8,3.2,2.2,4.6,12.7,4.7,4.8,3.4,10.7,8.8,4.7,11.0,8.1,9.9,5.4,9.9,9.5,1.5,8.3,9.5,5.3,4.7,7.5,4.1,0.0,2.4,4.4,11.2,7.9,3.4,4.2,10.0,0.6,2.3,5.5,8.8,3.6,8.3,3.7,8.8,6.1,4.4,4.5,1.4,10.8],[3.8,3.1,6.2,3.0,5.6,5.5,4.2,1.8,11.6,2.6,2.7,5.7,9.3,11.9,2.5,8.0,6.2,8.2,6.9,9.1,11.2,2.3,6.2,10.9,3.2,2.4,10.5,4.6,2.4,0.0,2.0,11.4,6.0,5.7,5.6,12.3,3.1,0.5,3.1,8.7,6.4,11.1,4.9,12.7,4.2,1.8,6.1,3.7,11.1],[2.5,5.8,7.7,1.6,6.2,7.3,3.7,1.7,9.7,3.0,0.8,6.6,8.2,13.9,0.6,8.9,7.2,9.1,6.1,7.7,14.6,4.1,6.1,9.8,2.7,4.3,12.8,6.5,4.4,2.0,0.0,10.9,7.1,6.7,4.4,11.5,4.6,2.4,2.9,9.9,7.2,11.5,6.6,12.0,2.9,3.7,8.5,4.0,10.6],[8.5,10.8,11.3,10.8,16.0,12.6,10.3,12.3,5.1,14.4,12.4,8.1,4.7,16.2,11.7,21.0,17.3,19.1,6.4,6.2,21.3,11.9,16.6,2.4,13.3,13.3,13.8,13.8,11.2,11.4,10.9,0.0,16.3,8.7,7.8,6.0,11.8,11.4,12.3,20.0,11.3,14.1,14.6,2.9,12.2,13.4,15.3,10.8,0.4],[8.4,10.2,11.3,8.4,4.1,9.0,9.3,6.0,17.5,4.7,7.5,10.5,14.3,16.4,7.3,2.7,0.7,2.2,11.9,12.8,13.3,6.7,4.4,15.5,5.5,4.6,15.1,7.1,7.9,6.0,7.1,16.3,0.0,10.3,10.8,18.1,6.9,6.4,5.4,3.9,11.1,15.8,7.1,19.4,6.4,4.8,7.6,8.3,16.7],[5.8,2.3,2.5,7.1,10.5,4.4,3.8,7.3,9.5,8.4,7.2,0.4,8.2,8.0,7.1,14.1,11.5,12.4,3.5,8.6,12.0,4.7,11.1,7.6,8.4,7.5,5.9,6.3,3.4,5.7,6.7,8.7,10.3,0.0,3.7,7.7,3.4,5.0,8.5,9.9,2.3,6.3,5.3,10.8,9.6,7.0,6.2,3.1,8.5],[2.7,4.4,6.6,5.0,9.6,5.9,3.8,5.7,9.2,8.0,5.5,2.8,7.1,10.7,5.0,14.1,10.2,12.7,1.5,6.9,13.8,5.6,10.2,6.2,7.4,8.2,8.7,7.5,4.2,5.6,4.4,7.8,10.8,3.7,0.0,7.2,4.7,5.7,7.2,11.9,5.4,9.5,7.0,10.0,6.9,7.4,7.9,3.4,7.6],[9.8,9.3,7.3,12.2,17.2,10.1,9.4,13.9,9.9,15.1,12.2,7.3,9.2,12.8,11.5,20.8,18.2,19.6,7.0,10.5,17.1,11.3,17.8,4.1,13.8,14.2,9.2,12.2,10.0,12.3,11.5,6.0,18.1,7.7,7.2,0.0,10.4,12.1,17.8,16.4,8.8,8.7,11.8,5.4,14.3,14.6,13.3,10.0,6.8],[5.0,2.1,4.4,5.3,8.3,3.0,2.7,4.1,13.0,5.2,5.1,3.8,10.8,9.0,4.9,10.9,7.7,8.8,5.7,10.3,9.7,0.9,8.5,10.0,5.4,4.4,7.9,3.4,0.6,3.1,4.6,11.8,6.9,3.4,4.7,10.4,0.0,2.7,6.2,7.7,3.8,8.5,3.2,13.3,7.4,4.1,4.1,1.8,11.1],[4.1,4.6,6.3,3.3,5.8,5.5,4.2,1.9,11.1,2.7,2.9,5.6,9.8,11.9,2.8,8.1,6.3,8.4,7.0,9.5,11.2,1.9,6.4,11.1,3.3,2.7,9.5,4.7,2.3,0.5,2.4,11.4,6.4,5.0,5.7,12.1,2.7,0.0,3.2,8.5,6.0,10.2,4.6,13.3,4.0,1.5,5.9,3.5,11.7],[5.2,7.8,9.3,3.6,2.7,8.5,6.5,1.6,13.3,1.8,2.9,9.4,10.7,16.3,2.8,6.8,5.4,7.3,9.0,10.4,13.1,5.2,3.8,12.9,0.8,4.4,13.2,7.3,5.5,3.1,2.9,12.3,5.4,8.5,7.2,17.8,6.2,3.2,0.0,8.2,8.9,14.1,6.9,16.5,1.7,2.7,7.8,6.0,13.6],[11.8,8.0,11.5,12.2,7.8,7.5,10.2,8.8,19.0,7.4,10.1,10.4,17.1,12.3,11.4,5.5,4.5,5.9,12.7,17.6,9.0,8.2,9.2,17.3,9.1,6.5,12.0,4.9,8.8,8.7,9.9,20.0,3.9,9.9,11.9,16.4,7.7,8.5,8.2,0.0,8.8,12.6,5.2,22.2,9.5,7.5,4.9,9.0,18.9],[7.4,2.3,2.6,7.9,11.5,1.5,5.2,7.5,12.1,8.4,7.7,3.1,11.5,6.6,7.6,14.3,11.4,12.7,5.7,11.1,9.8,4.6,12.3,11.2,8.7,7.2,4.5,4.3,3.6,6.4,7.2,11.3,11.1,2.3,5.4,8.8,3.8,6.0,8.9,8.8,0.0,5.1,3.9,13.2,11.9,7.4,4.2,4.4,12.1],[10.9,6.6,5.9,12.5,16.9,6.4,9.0,12.7,15.8,13.9,12.1,6.5,14.0,3.7,12.1,18.3,16.2,17.2,9.5,14.3,8.0,9.5,18.3,12.6,14.1,11.9,0.7,8.6,8.3,11.1,11.5,14.1,15.8,6.3,9.5,8.7,8.5,10.2,14.1,12.6,5.1,0.0,8.6,16.5,14.8,12.4,8.5,8.6,14.2],[7.3,3.6,6.3,7.4,9.1,2.5,5.7,5.6,15.03,5.9,7.2,5.8,12.9,9.0,7.1,9.2,8.0,9.9,7.9,13.2,6.7,3.5,10.6,12.7,6.7,4.1,8.1,0.4,3.7,4.9,6.6,14.6,7.1,5.3,7.0,11.8,3.2,4.6,6.9,5.2,3.9,8.6,0.0,16.6,9.7,4.8,1.3,5.3,13.6],[10.2,12.0,12.9,11.8,17.7,14.7,12.2,14.6,3.2,16.1,12.9,10.2,3.8,18.3,12.8,23.7,18.3,20.8,8.5,5.5,23.4,15.1,17.3,4.5,13.9,15.4,15.5,16.5,8.8,12.7,12.0,2.9,19.4,10.8,10.0,5.4,13.3,13.3,16.5,22.2,13.2,16.5,16.6,0.0,14.6,15.2,17.2,12.3,2.7],[4.9,9.4,11.1,3.4,4.1,10.4,6.6,2.3,12.0,3.1,2.4,10.1,10.5,17.1,2.3,7.8,6.4,8.5,8.9,10.4,14.8,5.9,4.6,12.3,0.9,5.1,14.4,9.4,6.1,4.2,2.9,12.2,6.4,9.6,6.9,14.3,7.4,4.0,1.7,9.5,11.9,14.8,9.7,14.6,0.0,4.6,10.6,6.4,12.1],[5.3,6.2,8.6,4.6,4.8,6.3,5.6,2.6,12.5,1.5,4.0,7.4,11.1,13.2,3.9,6.9,5.0,6.9,8.9,10.7,10.7,3.6,5.4,12.6,2.3,0.8,11.8,4.5,4.4,1.8,3.7,13.4,4.8,7.0,7.4,14.6,4.1,1.5,2.7,7.5,7.4,12.4,4.8,15.2,4.6,0.0,5.4,5.1,12.3],[8.2,4.6,7.0,9.5,9.8,2.9,6.6,8.3,17.2,6.4,9.8,6.8,15.5,9.8,8.5,10.2,8.1,9.8,9.0,15.1,6.2,4.3,10.7,13.4,7.8,4.5,7.9,0.8,4.5,6.1,8.5,15.3,7.6,6.2,7.9,13.3,4.1,5.9,7.8,4.9,4.2,8.5,1.3,17.2,10.6,5.4,0.0,5.6,14.2],[3.4,3.0,4.5,4.8,8.7,4.3,0.7,4.8,11.3,5.9,4.6,4.4,9.5,9.3,4.6,12.0,9.5,11.6,4.5,9.2,11.2,2.7,9.1,9.2,5.9,5.7,8.0,5.2,1.4,3.7,4.0,10.8,8.3,3.1,3.4,10.0,1.8,3.5,6.0,9.0,4.4,8.6,5.3,12.3,6.4,5.1,5.6,0.0,9.9],[8.2,10.9,10.9,10.4,16.1,12.5,9.7,12.0,3.7,13.4,11.7,8.0,4.3,18.0,9.9,20.6,15.7,19.0,6.1,5.8,20.4,11.7,16.3,2.0,11.9,13.5,13.3,13.6,10.8,11.1,10.6,0.4,16.7,8.5,7.6,6.8,11.1,11.7,13.6,18.9,12.1,14.2,13.6,2.7,12.1,12.3,14.2,9.9,0.0]]};
+
+(function () {
+  "use strict";
+
+  const SCHOOLS = DATA.schools;
+  const MILES = DATA.matrix;
+  const LS_TRIPS = "lpssMileage.trips";
+  const LS_FAVS = "lpssMileage.favorites";
+  const LS_SCHOOL_FAVS = "lpssMileage.schoolFavs";
+
+  const $ = (id) => document.getElementById(id);
+  const fromSel = $("fromSel"), toSel = $("toSel"), preview = $("preview"), hint = $("hint");
+  const addBtn = $("addBtn"), swapBtn = $("swapBtn");
+  const tripsBody = $("tripsBody"), tripsTable = $("tripsTable"), emptyTrips = $("emptyTrips");
+  const tripMeta = $("tripMeta"), totalEl = $("totalMiles"), copyBtn = $("copyBtn");
+  const selAll = $("selAll"), saveFavBtn = $("saveFavBtn"), clearBtn = $("clearBtn");
+  const favForm = $("favForm"), favNameInput = $("favNameInput"), favCancelBtn = $("favCancelBtn");
+  const favList = $("favList"), emptyFavs = $("emptyFavs");
+  const toast = $("toast");
+  const schoolChips = $("schoolChips"), noSchoolFavs = $("noSchoolFavs");
+  const addSchoolFavToggle = $("addSchoolFavToggle"), schoolFavAddRow = $("schoolFavAddRow");
+  const schoolFavSel = $("schoolFavSel"), addSchoolFavBtn = $("addSchoolFavBtn");
+
+  let trips = [];
+  let favorites = [];
+  let schoolFavs = [];
+  let openFavs = new Set();
+
+  /* ---------- helpers ---------- */
+
+  function fmt(n) {
+    const rounded = Math.round(n * 100) / 100;
+    return rounded.toFixed(2).replace(/\.00$/, ".0").replace(/(\.\d)0$/, "$1");
+  }
+
+  function milesBetween(a, b) {
+    return MILES[SCHOOLS.indexOf(a)][SCHOOLS.indexOf(b)];
+  }
+
+  function tripMiles(t) {
+    const m = milesBetween(t.from, t.to);
+    return t.roundTrip ? m * 2 : m;
+  }
+
+  function totalMiles() {
+    // Sum in hundredths of a mile to avoid floating-point drift.
+    return trips.reduce((sum, t) => sum + Math.round(tripMiles(t) * 100), 0) / 100;
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(LS_TRIPS, JSON.stringify(trips));
+      localStorage.setItem(LS_FAVS, JSON.stringify(favorites));
+      localStorage.setItem(LS_SCHOOL_FAVS, JSON.stringify(schoolFavs));
+    } catch (e) { /* storage unavailable (private mode etc.) — app still works */ }
+  }
+
+  function load() {
+    try {
+      trips = JSON.parse(localStorage.getItem(LS_TRIPS) || "[]") || [];
+      favorites = JSON.parse(localStorage.getItem(LS_FAVS) || "[]") || [];
+      schoolFavs = JSON.parse(localStorage.getItem(LS_SCHOOL_FAVS) || "[]") || [];
+    } catch (e) { trips = []; favorites = []; schoolFavs = []; }
+    trips = trips.filter(t => t && SCHOOLS.includes(t.from) && SCHOOLS.includes(t.to));
+    favorites = favorites.filter(f => f && f.name && Array.isArray(f.trips))
+      .map(f => ({ name: String(f.name), trips: f.trips.filter(t => SCHOOLS.includes(t.from) && SCHOOLS.includes(t.to)) }))
+      .filter(f => f.trips.length);
+    schoolFavs = [...new Set(schoolFavs.filter(n => SCHOOLS.includes(n)))];
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+  }
+
+  /* ---------- trip builder ---------- */
+
+  const blank1 = new Option("Select a school", "");
+  const blank2 = new Option("Select a school", "");
+  fromSel.add(blank1);
+  toSel.add(blank2);
+  SCHOOLS.forEach(name => {
+    fromSel.add(new Option(name, name));
+    toSel.add(new Option(name, name));
+  });
+
+  function updateBuilder() {
+    const a = fromSel.value, b = toSel.value;
+    let text, placeholder = false, msg = "", disabled = true;
+    if (!a || !b) {
+      text = "Select two schools";
+      placeholder = true;
+    } else if (a === b) {
+      text = fmt(milesBetween(a, b)) + " miles";
+      msg = "Choose two different schools to add a trip.";
+    } else {
+      text = fmt(milesBetween(a, b)) + " miles";
+      disabled = false;
+    }
+    preview.textContent = text;
+    preview.classList.toggle("placeholder", placeholder);
+    hint.textContent = msg;
+    addBtn.disabled = disabled;
+    renderSchoolFavs();
+  }
+
+  fromSel.addEventListener("change", updateBuilder);
+  toSel.addEventListener("change", updateBuilder);
+
+  swapBtn.addEventListener("click", () => {
+    const a = fromSel.value;
+    fromSel.value = toSel.value;
+    toSel.value = a;
+    updateBuilder();
+  });
+
+  addBtn.addEventListener("click", () => {
+    trips.push({ from: fromSel.value, to: toSel.value, roundTrip: false, selected: false });
+    fromSel.value = "";
+    toSel.value = "";
+    updateBuilder();
+    renderTrips();
+    save();
+    showToast("Trip added");
+  });
+
+  /* ---------- trip list ---------- */
+
+  function renderTrips() {
+    tripsBody.textContent = "";
+    const hasTrips = trips.length > 0;
+    tripsTable.hidden = !hasTrips;
+    emptyTrips.hidden = hasTrips;
+    clearBtn.disabled = !hasTrips;
+    saveFavBtn.disabled = !hasTrips;
+
+    trips.forEach((t, i) => {
+      const tr = document.createElement("tr");
+
+      const tdSel = document.createElement("td");
+      tdSel.className = "checkbox no-print";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!t.selected;
+      cb.title = "Select trip " + (i + 1);
+      cb.addEventListener("change", () => {
+        t.selected = cb.checked;
+        syncSelectionControls();
+      });
+      tdSel.appendChild(cb);
+      tr.appendChild(tdSel);
+
+      const tdIdx = document.createElement("td");
+      tdIdx.className = "num";
+      tdIdx.textContent = i + 1;
+      tr.appendChild(tdIdx);
+
+      const tdFrom = document.createElement("td");
+      tdFrom.className = "route";
+      tdFrom.textContent = t.from;
+      tr.appendChild(tdFrom);
+
+      const tdTo = document.createElement("td");
+      tdTo.className = "route";
+      tdTo.textContent = t.to;
+      tr.appendChild(tdTo);
+
+      const tdRt = document.createElement("td");
+      tdRt.className = "no-print";
+      const rtLabel = document.createElement("label");
+      rtLabel.className = "rt-label";
+      const rtCb = document.createElement("input");
+      rtCb.type = "checkbox";
+      rtCb.checked = !!t.roundTrip;
+      rtCb.title = "Count this trip there and back (\u00d72)";
+      rtCb.addEventListener("change", () => {
+        t.roundTrip = rtCb.checked;
+        renderTrips();
+        save();
+      });
+      rtLabel.appendChild(rtCb);
+      rtLabel.appendChild(document.createTextNode("\u00d72"));
+      tdRt.appendChild(rtLabel);
+      tr.appendChild(tdRt);
+
+      const tdMiles = document.createElement("td");
+      tdMiles.className = "miles";
+      tdMiles.textContent = fmt(tripMiles(t));
+      if (t.roundTrip) {
+        const badge = document.createElement("span");
+        badge.className = "rt-badge";
+        badge.textContent = "RT";
+        badge.title = "Round trip: one-way " + fmt(milesBetween(t.from, t.to)) + " \u00d7 2";
+        tdMiles.appendChild(badge);
+      }
+      tr.appendChild(tdMiles);
+
+      const tdDel = document.createElement("td");
+      tdDel.className = "no-print";
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "remove";
+      del.textContent = "\u00d7";
+      del.title = "Remove trip " + (i + 1);
+      del.setAttribute("aria-label", "Remove trip " + (i + 1) + ": " + t.from + " to " + t.to);
+      del.addEventListener("click", () => {
+        trips.splice(i, 1);
+        renderTrips();
+        save();
+      });
+      tdDel.appendChild(del);
+      tr.appendChild(tdDel);
+
+      tripsBody.appendChild(tr);
+    });
+
+    totalEl.textContent = fmt(totalMiles()) + " miles";
+    tripMeta.textContent = trips.length + (trips.length === 1 ? " trip" : " trips");
+    copyBtn.disabled = !hasTrips;
+    syncSelectionControls();
+  }
+
+  function syncSelectionControls() {
+    const anySelected = trips.some(t => t.selected);
+    const allSelected = trips.length > 0 && trips.every(t => t.selected);
+    selAll.checked = allSelected;
+    selAll.indeterminate = anySelected && !allSelected;
+    saveFavBtn.disabled = !anySelected;
+  }
+
+  selAll.addEventListener("change", () => {
+    trips.forEach(t => { t.selected = selAll.checked; });
+    renderTrips();
+  });
+
+  clearBtn.addEventListener("click", () => {
+    if (!trips.length) return;
+    if (confirm("Remove all " + trips.length + " trips from the current list?")) {
+      trips = [];
+      renderTrips();
+      save();
+    }
+  });
+
+  copyBtn.addEventListener("click", () => {
+    const lines = trips.map((t, i) =>
+      (i + 1) + ". " + t.from + " \u2192 " + t.to + ": " + fmt(tripMiles(t)) + " miles" + (t.roundTrip ? " (round trip)" : "")
+    );
+    lines.push("Total: " + fmt(totalMiles()) + " miles");
+    const text = lines.join("\n");
+
+    const showCopied = () => showToast("Summary copied to clipboard");
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(showCopied).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+
+    function fallbackCopy() {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); showCopied(); } catch (e) {}
+      ta.remove();
+    }
+  });
+
+  /* ---------- favorite schools ---------- */
+
+  function updateSchoolFavSel() {
+    schoolFavSel.textContent = "";
+    const remaining = SCHOOLS.filter(n => !schoolFavs.includes(n));
+    remaining.forEach(n => schoolFavSel.add(new Option(n, n)));
+    schoolFavSel.disabled = remaining.length === 0;
+    addSchoolFavBtn.disabled = remaining.length === 0;
+  }
+
+  function renderSchoolFavs() {
+    schoolChips.textContent = "";
+    noSchoolFavs.hidden = schoolFavs.length > 0;
+    schoolFavs.forEach(name => {
+      const chip = document.createElement("div");
+      chip.className = "chip" + (name === fromSel.value ? " from" : name === toSel.value ? " to" : "");
+      chip.setAttribute("role", "button");
+      chip.tabIndex = 0;
+      chip.title = "Click to use this school (fills From, then To)";
+
+      const nm = document.createElement("span");
+      nm.textContent = name;
+      chip.appendChild(nm);
+
+      const x = document.createElement("button");
+      x.type = "button";
+      x.className = "chip-x";
+      x.textContent = "\u00d7";
+      x.title = "Remove from favorite schools";
+      x.setAttribute("aria-label", "Remove " + name + " from favorite schools");
+      x.addEventListener("click", (e) => {
+        e.stopPropagation();
+        schoolFavs = schoolFavs.filter(n => n !== name);
+        renderSchoolFavs();
+        save();
+        showToast(name + " removed from favorite schools");
+      });
+      chip.appendChild(x);
+
+      const use = () => applySchoolFav(name);
+      chip.addEventListener("click", use);
+      chip.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); use(); }
+      });
+      schoolChips.appendChild(chip);
+    });
+    updateSchoolFavSel();
+  }
+
+  function applySchoolFav(name) {
+    if (!fromSel.value) {
+      fromSel.value = name;
+    } else if (!toSel.value) {
+      if (name !== fromSel.value) toSel.value = name;
+    } else {
+      toSel.value = name;
+    }
+    updateBuilder();
+  }
+
+  addSchoolFavToggle.addEventListener("click", () => {
+    const showing = !schoolFavAddRow.hidden;
+    schoolFavAddRow.hidden = showing;
+    addSchoolFavToggle.textContent = showing ? "+ Add" : "Done";
+    if (!showing) {
+      updateSchoolFavSel();
+      schoolFavSel.focus();
+    }
+  });
+
+  addSchoolFavBtn.addEventListener("click", () => {
+    const name = schoolFavSel.value;
+    if (!name || schoolFavs.includes(name)) return;
+    schoolFavs.push(name);
+    renderSchoolFavs();
+    save();
+    showToast(name + " added to favorite schools");
+  });
+
+  /* ---------- favorites ---------- */
+
+  saveFavBtn.addEventListener("click", () => {
+    if (!trips.some(t => t.selected)) return;
+    favForm.hidden = false;
+    favNameInput.value = "";
+    favNameInput.focus();
+  });
+
+  favCancelBtn.addEventListener("click", () => {
+    favForm.hidden = true;
+  });
+
+  favForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = favNameInput.value.trim();
+    if (!name) { favNameInput.focus(); return; }
+    const selected = trips.filter(t => t.selected).map(t => ({
+      from: t.from, to: t.to, roundTrip: !!t.roundTrip
+    }));
+    favorites.push({ name: name, trips: selected });
+    favForm.hidden = true;
+    renderFavs();
+    renderTrips();
+    save();
+    showToast("Favorite \u201c" + name + "\u201d saved");
+  });
+
+  function renderFavs() {
+    favList.textContent = "";
+    emptyFavs.hidden = favorites.length > 0;
+
+    favorites.forEach((f, fi) => {
+      const favTotal = f.trips.reduce((s, t) => s + Math.round(tripMiles(t) * 100), 0) / 100;
+      const isOpen = openFavs.has(fi);
+
+      const div = document.createElement("div");
+      div.className = "fav";
+
+      const head = document.createElement("div");
+      head.className = "fav-head";
+
+      const tog = document.createElement("button");
+      tog.type = "button";
+      tog.className = "fav-toggle" + (isOpen ? " open" : "");
+      tog.innerHTML = "&#9654;";
+      tog.title = "Show trips";
+      tog.setAttribute("aria-label", "Show trips in " + f.name);
+      tog.addEventListener("click", () => {
+        if (openFavs.has(fi)) openFavs.delete(fi); else openFavs.add(fi);
+        renderFavs();
+      });
+      head.appendChild(tog);
+
+      const nameEl = document.createElement("span");
+      nameEl.className = "fav-name";
+      nameEl.textContent = f.name;
+      head.appendChild(nameEl);
+
+      const meta = document.createElement("span");
+      meta.className = "fav-meta";
+      meta.textContent = f.trips.length + (f.trips.length === 1 ? " trip" : " trips") + " \u00b7 " + fmt(favTotal) + " mi";
+      head.appendChild(meta);
+
+      const actions = document.createElement("span");
+      actions.className = "fav-actions";
+
+      const addF = document.createElement("button");
+      addF.type = "button";
+      addF.className = "primary small";
+      addF.textContent = "Add to current list";
+      addF.title = "Append these trips to the current trip list";
+      addF.addEventListener("click", () => {
+        f.trips.forEach(t => {
+          trips.push({ from: t.from, to: t.to, roundTrip: !!t.roundTrip, selected: false });
+        });
+        renderTrips();
+        save();
+        showToast("Added " + f.trips.length + (f.trips.length === 1 ? " trip" : " trips") + " from \u201c" + f.name + "\u201d");
+      });
+      actions.appendChild(addF);
+
+      const delF = document.createElement("button");
+      delF.type = "button";
+      delF.className = "remove";
+      delF.textContent = "\u00d7";
+      delF.title = "Delete favorite";
+      delF.setAttribute("aria-label", "Delete favorite " + f.name);
+      delF.addEventListener("click", () => {
+        if (confirm("Delete favorite \u201c" + f.name + "\u201d?")) {
+          favorites.splice(fi, 1);
+          openFavs.delete(fi);
+          openFavs = new Set([...openFavs].map(i => (i > fi ? i - 1 : i)));
+          renderFavs();
+          save();
+        }
+      });
+      actions.appendChild(delF);
+
+      head.appendChild(actions);
+      div.appendChild(head);
+
+      if (isOpen) {
+        const details = document.createElement("div");
+        details.className = "fav-details";
+        f.trips.forEach(t => {
+          const row = document.createElement("div");
+          row.className = "d-row";
+          const nm = document.createElement("span");
+          nm.textContent = t.from + " \u2192 " + t.to + (t.roundTrip ? " (round trip)" : "");
+          const ml = document.createElement("span");
+          ml.className = "d-miles";
+          ml.textContent = fmt(tripMiles(t)) + " mi";
+          row.appendChild(nm);
+          row.appendChild(ml);
+          details.appendChild(row);
+        });
+        div.appendChild(details);
+      }
+
+      favList.appendChild(div);
+    });
+  }
+
+  /* ---------- init ---------- */
+
+  load();
+  updateBuilder();
+  renderTrips();
+  renderFavs();
+  renderSchoolFavs();
+})();
+</script>
+</body>
+</html>
