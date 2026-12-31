@@ -309,6 +309,28 @@
     #swapBtn { justify-self: start; }
     .card, .total-bar { padding: 16px; }
     th, td { padding: 9px 4px; font-size: .9rem; }
+
+    /* Trips table: stack each trip onto two lines when space is tight */
+    #tripsTable thead { display: none; }
+    #tripsTable, #tripsTable tbody { display: block; }
+    #tripsTable tr {
+      display: grid;
+      grid-template-columns: auto auto 1fr auto;
+      grid-template-rows: auto auto;
+      column-gap: 10px;
+      row-gap: 8px;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    #tripsTable tr:last-child { border-bottom: none; }
+    #tripsTable td { padding: 0; border-bottom: none; }
+    #tripsTable .c-sel { grid-area: 1 / 1 / 3 / 2; }
+    #tripsTable .c-num { grid-area: 1 / 2 / 3 / 3; }
+    #tripsTable .c-trip { grid-area: 1 / 3 / 2 / 4; min-width: 0; overflow-wrap: anywhere; }
+    #tripsTable .c-miles { grid-area: 1 / 4 / 2 / 5; }
+    #tripsTable .c-rt { grid-area: 2 / 3 / 3 / 4; justify-self: start; }
+    #tripsTable .c-del { grid-area: 2 / 4 / 3 / 5; justify-self: end; }
   }
   @media print {
     body { background: #fff; padding: 0; }
@@ -376,8 +398,7 @@
         <tr>
           <th class="checkbox no-print"><input type="checkbox" id="selAll" title="Select all"></th>
           <th>#</th>
-          <th>From</th>
-          <th>To</th>
+          <th>Trip</th>
           <th class="no-print">Round trip</th>
           <th class="miles">Miles</th>
           <th class="no-print"><span aria-hidden="true"></span></th>
@@ -561,7 +582,7 @@ const DATA = {"schools":["District Office","AMB ANNEX/SOAR","Nathaniel P Moss An
       const tr = document.createElement("tr");
 
       const tdSel = document.createElement("td");
-      tdSel.className = "checkbox no-print";
+      tdSel.className = "checkbox no-print c-sel";
       const cb = document.createElement("input");
       cb.type = "checkbox";
       cb.checked = !!t.selected;
@@ -574,22 +595,22 @@ const DATA = {"schools":["District Office","AMB ANNEX/SOAR","Nathaniel P Moss An
       tr.appendChild(tdSel);
 
       const tdIdx = document.createElement("td");
-      tdIdx.className = "num";
+      tdIdx.className = "num c-num";
       tdIdx.textContent = i + 1;
       tr.appendChild(tdIdx);
 
-      const tdFrom = document.createElement("td");
-      tdFrom.className = "route";
-      tdFrom.textContent = t.from;
-      tr.appendChild(tdFrom);
-
-      const tdTo = document.createElement("td");
-      tdTo.className = "route";
-      tdTo.textContent = t.to;
-      tr.appendChild(tdTo);
+      const tdTrip = document.createElement("td");
+      tdTrip.className = "route c-trip";
+      tdTrip.textContent = t.from;
+      const arrow = document.createElement("span");
+      arrow.className = "arrow";
+      arrow.textContent = "\u2192";
+      tdTrip.appendChild(arrow);
+      tdTrip.appendChild(document.createTextNode(t.to));
+      tr.appendChild(tdTrip);
 
       const tdRt = document.createElement("td");
-      tdRt.className = "no-print";
+      tdRt.className = "no-print c-rt";
       const rtLabel = document.createElement("label");
       rtLabel.className = "rt-label";
       const rtCb = document.createElement("input");
@@ -607,7 +628,7 @@ const DATA = {"schools":["District Office","AMB ANNEX/SOAR","Nathaniel P Moss An
       tr.appendChild(tdRt);
 
       const tdMiles = document.createElement("td");
-      tdMiles.className = "miles";
+      tdMiles.className = "miles c-miles";
       tdMiles.textContent = fmt(tripMiles(t));
       if (t.roundTrip) {
         const badge = document.createElement("span");
@@ -619,7 +640,7 @@ const DATA = {"schools":["District Office","AMB ANNEX/SOAR","Nathaniel P Moss An
       tr.appendChild(tdMiles);
 
       const tdDel = document.createElement("td");
-      tdDel.className = "no-print";
+      tdDel.className = "no-print c-del";
       const del = document.createElement("button");
       del.type = "button";
       del.className = "remove";
